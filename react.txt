@@ -1,0 +1,156 @@
+import React, { useState } from "react";
+import ListHeader from "./components/ListHeader";
+import MemberList from "./components/MemberList";
+import ToggleResolvedFilter from "./components/ToggleResolvedFilter";
+import ItemList from "./components/ItemList";
+import ItemForm from "./components/ItemForm";
+
+const initialShoppingList = {
+  id: 1,
+  name: "Grilovačka",
+  ownerId: "user-1",
+  members: [
+    { id: "user-1", name: "Jana Nováková" },
+    { id: "user-2", name: "Petr Dvořák" }
+  ],
+  items: [
+    { id: 1, name: "Uhlí", isResolved: false },
+    { id: 2, name: "Maso", isResolved: true },
+    { id: 3, name: "Pečivo", isResolved: false }
+  ]
+};
+
+const currentUserId = "user-1"; // simulace přihlášeného uživatele
+
+export default function ShoppingListDetail() {
+  const [shoppingList, setShoppingList] = useState(initialShoppingList);
+  const [showResolved, setShowResolved] = useState(false);
+
+  function handleRename(newName) {
+    setShoppingList({ ...shoppingList, name: newName });
+  }
+
+  function handleRemoveMember(userId) {
+    setShoppingList({
+      ...shoppingList,
+      members: shoppingList.members.filter((m) => m.id !== userId)
+    });
+  }
+
+  function handleAddItem(name) {
+    const newItem = {
+      id: Date.now(),
+      name,
+      isResolved: false
+    };
+    setShoppingList({
+      ...shoppingList,
+      items: [...shoppingList.items, newItem]
+    });
+  }
+
+  function handleDeleteItem(itemId) {
+    setShoppingList({
+      ...shoppingList,
+      items: shoppingList.items.filter((i) => i.id !== itemId)
+    });
+  }
+
+  function handleToggleResolved(itemId) {
+    setShoppingList({
+      ...shoppingList,
+      items: shoppingList.items.map((i) =>
+        i.id === itemId ? { ...i, isResolved: !i.isResolved } : i
+      )
+    });
+  }
+
+  return (
+    <div style={{ padding: "24px", maxWidth: "700px", margin: "auto" }}>
+      <ListHeader
+        name={shoppingList.name}
+        isOwner={currentUserId === shoppingList.ownerId}
+        onRename={handleRename}
+      />
+
+      <MemberList
+        members={shoppingList.members}
+        ownerId={shoppingList.ownerId}
+        currentUserId={currentUserId}
+        onRemoveMember={handleRemoveMember}
+      />
+
+      <ToggleResolvedFilter
+        showResolved={showResolved}
+        onToggle={() => setShowResolved(!showResolved)}
+      />
+
+      <ItemList
+        items={shoppingList.items}
+        showResolved={showResolved}
+        onToggleResolved={handleToggleResolved}
+        onDeleteItem={handleDeleteItem}
+      />
+
+      <ItemForm onAddItem={handleAddItem} />
+    </div>
+  );
+}
+
+import React, { useState } from "react";
+
+export default function ListHeader({ name, onRename, isOwner }) {
+  const [editing, setEditing] = useState(false);
+  const [tempName, setTempName] = useState(name);
+
+  function save() {
+    onRename(tempName);
+    setEditing(false);
+  }
+
+  return (
+    <div style={{ marginBottom: "20px" }}>
+      {editing ? (
+        <div>
+          <input value={tempName} onChange={(e) => setTempName(e.target.value)} />
+          <button onClick={save}>Uložit</button>
+        </div>
+      ) : (
+        <h2>
+          {name}
+          {isOwner && (
+            <button onClick={() => setEditing(true)} style={{ marginLeft: 10 }}>
+              ✏️
+            </button>
+          )}
+        </h2>
+      )}
+    </div>
+  );
+}
+import React, { useState } from "react";
+
+export default function ItemForm({ onAddItem }) {
+  const [value, setValue] = useState("");
+
+  function submit(e) {
+    e.preventDefault();
+    if (!value.trim()) return;
+    onAddItem(value);
+    setValue("");
+  }
+
+  return (
+    <form onSubmit={submit} style={{ marginTop: "20px" }}>
+      <input
+        type="text"
+        placeholder="Nová položka"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button type="submit" style={{ marginLeft: 10 }}>
+        Přidat
+      </button>
+    </form>
+  );
+}
